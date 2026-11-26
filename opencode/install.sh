@@ -38,6 +38,16 @@ link_config "$dotfiles_dir/opencode.jsonc" "$config_dir/opencode.jsonc"
 link_config "$dotfiles_dir/cli.json" "$config_dir/cli.json"
 # Global instructions for the agent (skill map + engineering rules).
 link_config "$dotfiles_dir/AGENTS.md" "$config_dir/AGENTS.md"
+diagram_kit_dir="${DIAGRAM_KIT_DIR:-$HOME/Personal/diagram-kit}"
+if [[ -d $diagram_kit_dir/plugins/diagram-kit/skills/create-diagram &&
+      -f $diagram_kit_dir/.opencode/commands/create-diagram.md ]]; then
+  link_config "$diagram_kit_dir/plugins/diagram-kit/skills/create-diagram" \
+    "$config_dir/skills/create-diagram"
+  link_config "$diagram_kit_dir/.opencode/commands/create-diagram.md" \
+    "$config_dir/commands/create-diagram.md"
+else
+  printf 'Skipping diagram-kit links; set DIAGRAM_KIT_DIR to its checkout.\n'
+fi
 for plugin in "$dotfiles_dir"/plugins/*.ts; do
   link_config "$plugin" "$config_dir/plugins/${plugin##*/}"
 done

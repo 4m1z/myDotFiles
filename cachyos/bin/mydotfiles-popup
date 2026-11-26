@@ -3,16 +3,19 @@
 set -euo pipefail
 
 NOTES_URL="https://amirahmadzadeh.com/p/notes"
+GITHUB_URL="https://github.com/"
 APP_CLASS="NotesApp"
 NOTES_CLASS='^(NotesApp|chrome-amirahmadzadeh[.]com__p_notes-.*)$'
+GITHUB_CLASS='^chrome-github[.]com__.*$'
 CHATGPT_CLASS='^Chatgpt$'
 BROWSER_CLASS='^zen$'
 
 case "${1:-notes}" in
-  notes | --close) POPUP_CLASS="$NOTES_CLASS"; POPUP_WORKSPACE=notes ;;
+  notes | --close) POPUP_CLASS="$NOTES_CLASS"; POPUP_WORKSPACE=notes; APP_URL="$NOTES_URL"; APP_CLASS=NotesApp ;;
+  github) POPUP_CLASS="$GITHUB_CLASS"; POPUP_WORKSPACE=github; APP_URL="$GITHUB_URL"; APP_CLASS=GithubApp ;;
   chatgpt) POPUP_CLASS="$CHATGPT_CLASS"; POPUP_WORKSPACE=chatgpt ;;
   browser) POPUP_CLASS="$BROWSER_CLASS"; POPUP_WORKSPACE=browser ;;
-  *) printf 'Usage: mydotfiles-popup [notes|chatgpt|browser|--close]\n' >&2; exit 2 ;;
+  *) printf 'Usage: mydotfiles-popup [notes|github|chatgpt|browser|--close]\n' >&2; exit 2 ;;
 esac
 
 toggle_popup() {
@@ -21,8 +24,10 @@ toggle_popup() {
   if [[ "${1:-}" == --close ]]; then
     addr=$(jq -r '.address // empty' <<<"$active")
     [[ -n "$addr" ]] || return 0
-    workspace=$(jq -r --arg notes "$NOTES_CLASS" --arg chatgpt "$CHATGPT_CLASS" --arg browser "$BROWSER_CLASS" '
+    workspace=$(jq -r --arg notes "$NOTES_CLASS" --arg github "$GITHUB_CLASS" \
+      --arg chatgpt "$CHATGPT_CLASS" --arg browser "$BROWSER_CLASS" '
       (.class // "") | if test($notes) then "notes"
+      elif test($github) then "github"
       elif test($chatgpt) then "chatgpt"
       elif test($browser) then "browser" else empty end' <<<"$active")
     if [[ -n "$workspace" ]]; then
@@ -44,9 +49,11 @@ toggle_popup() {
   # Capture the destination before hiding windows can change focus.
   workspace=$(hyprctl activeworkspace -j | jq -r '.id')
   others=$(jq -r --arg selected "$addr" --arg notes "$NOTES_CLASS" \
+    --arg github "$GITHUB_CLASS" \
     --arg chatgpt "$CHATGPT_CLASS" --arg browser "$BROWSER_CLASS" '
     .[] | select(.address != $selected)
     | ((.class // "") | if test($notes) then "notes"
+       elif test($github) then "github"
        elif test($chatgpt) then "chatgpt"
        elif test($browser) then "browser" else empty end) as $popup
     | select(.workspace.name != ("special:" + $popup))
@@ -90,16 +97,26 @@ launch_popup() {
     fi
   done
   if [[ -n "$chromium" ]]; then
+    if [[ "$POPUP_WORKSPACE" == github ]]; then
+      # A separate profile prevents Chromium's Notes app instance from swallowing this app launch.
+      # shellcheck disable=SC2086
+      exec $prefix "$chromium" --user-data-dir="${XDG_DATA_HOME:-$HOME/.local/share}/mydotfiles/github-chromium" \
+        --app="$APP_URL" --class="$APP_CLASS" --name="$APP_CLASS"
+    fi
     # shellcheck disable=SC2086
-    exec $prefix "$chromium" --app="$NOTES_URL" --class="$APP_CLASS" --name="$APP_CLASS"
+    exec $prefix "$chromium" --app="$APP_URL" --class="$APP_CLASS" --name="$APP_CLASS"
+  fi
+  if [[ "$POPUP_WORKSPACE" == github ]]; then
+    printf 'mydotfiles-popup: Chromium is required for the GitHub popup\n' >&2
+    exit 1
   fi
   if command -v xdg-open >/dev/null 2>&1; then
     if [[ -n "$prefix" ]]; then
-      exec uwsm app -- xdg-open "$NOTES_URL"
+      exec uwsm app -- xdg-open "$APP_URL"
     fi
-    exec xdg-open "$NOTES_URL"
+    exec xdg-open "$APP_URL"
   fi
-  printf 'mydotfiles-popup: no browser found to open %s\n' "$NOTES_URL" >&2
+  printf 'mydotfiles-popup: no browser found to open %s\n' "$APP_URL" >&2
   exit 1
 }
 

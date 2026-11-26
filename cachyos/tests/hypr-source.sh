@@ -23,6 +23,8 @@ for module in input animations workspaces bindings; do
   [[ -f "$REPO_DIR/hypr/config/personal-$module.lua" && ! -L "$REPO_DIR/hypr/config/personal-$module.lua" ]]
 done
 [[ -f "$REPO_DIR/hypr/config/personal.lua" && ! -L "$REPO_DIR/hypr/config/personal.lua" ]]
+grep -Fq 'for workspace = 1, 3 do' "$REPO_DIR/hypr/config/personal-workspaces.lua"
+[[ $(grep -Fc 'for workspace = 1, 3 do' "$REPO_DIR/hypr/config/personal-bindings.lua") -eq 2 ]]
 
 # Installer links from hypr/ directly, no mydotfiles subdir.
 grep -Fq '"$REPO_DIR/hypr/config/personal.lua"' "$REPO_DIR/cachyos/install.sh"

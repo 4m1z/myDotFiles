@@ -126,6 +126,7 @@ hl.bind(mainMod .. " + Print", hl.dsp.exec_cmd(noctCall .. "screenshot-fullscree
 -- myDotFiles: notes-on-W (installer patch): Notes owns SUPER+SHIFT+W;
 -- wallpaper menu moved to SUPER+SHIFT+B (was free in official binds).
 hl.bind(mainMod .. " + SHIFT + W", hl.dsp.exec_cmd((os.getenv("HOME") or "") .. "/.local/bin/mydotfiles-notes"))
+hl.bind(mainMod .. " + SHIFT + G", hl.dsp.exec_cmd((os.getenv("HOME") or "") .. "/.local/bin/mydotfiles-popup github"))
 hl.bind(mainMod .. " + SHIFT + B", hl.dsp.exec_cmd(noctCall .. "panel-toggle wallpaper"))
 
 -- Clipboard

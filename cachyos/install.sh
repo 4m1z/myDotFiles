@@ -375,9 +375,41 @@ patch_hypr_binds() {
   # SUPER+SHIFT+B (free in official binds.lua), idempotently.
   local binds="$CONFIG_HOME/hypr/config/binds.lua"
   [[ -f $binds ]] || { warn "No $binds; skipping binds patch (is the CachyOS profile installed?)."; return 0; }
-  if grep -q "myDotFiles: notes-on-W" "$binds"; then
-    log "binds.lua already patched (notes-on-W)."
+  if grep -q 'SHIFT + G.*mydotfiles-popup github' "$binds"; then
+    log "binds.lua already patched (GitHub-on-G)."
     return 0
+  fi
+  if grep -q 'SHIFT + G.*xdg-open https://github.com/' "$binds"; then
+    python3 - "$binds" <<'PY'
+import sys
+path = sys.argv[1]
+with open(path, encoding="utf-8") as f:
+    text = f.read()
+old = 'hl.bind(mainMod .. " + SHIFT + G", hl.dsp.exec_cmd("xdg-open https://github.com/"))'
+new = 'hl.bind(mainMod .. " + SHIFT + G", hl.dsp.exec_cmd((os.getenv("HOME") or "") .. "/.local/bin/mydotfiles-popup github"))'
+assert old in text, "GitHub binding line changed; patch aborted"
+text = text.replace(old, new)
+with open(path, "w", encoding="utf-8") as f:
+    f.write(text)
+print("Updated binds.lua: SUPER+SHIFT+G -> GitHub popup")
+PY
+    return
+  fi
+  if grep -q "myDotFiles: notes-on-W" "$binds"; then
+    python3 - "$binds" <<'PY'
+import sys
+path = sys.argv[1]
+with open(path, encoding="utf-8") as f:
+    text = f.read()
+notes = 'hl.bind(mainMod .. " + SHIFT + W", hl.dsp.exec_cmd((os.getenv("HOME") or "") .. "/.local/bin/mydotfiles-notes"))'
+assert notes in text, "Notes binding line changed; patch aborted"
+text = text.replace(notes, notes + '\n' +
+                    'hl.bind(mainMod .. " + SHIFT + G", hl.dsp.exec_cmd((os.getenv("HOME") or "") .. "/.local/bin/mydotfiles-popup github"))')
+with open(path, "w", encoding="utf-8") as f:
+    f.write(text)
+print("Patched binds.lua: SUPER+SHIFT+G -> GitHub")
+PY
+    return
   fi
   if ! grep -q 'SHIFT + W.*panel-toggle wallpaper' "$binds"; then
     warn "Official wallpaper binding not found in binds.lua; leaving binds untouched."
@@ -396,11 +428,12 @@ assert old in text, "wallpaper binding line changed upstream; patch aborted"
 new = ('-- myDotFiles: notes-on-W (installer patch): Notes owns SUPER+SHIFT+W;\n'
        '-- wallpaper menu moved to SUPER+SHIFT+B (was free in official binds).\n'
        'hl.bind(mainMod .. " + SHIFT + W", hl.dsp.exec_cmd((os.getenv("HOME") or "") .. "/.local/bin/mydotfiles-notes"))\n'
+       'hl.bind(mainMod .. " + SHIFT + G", hl.dsp.exec_cmd((os.getenv("HOME") or "") .. "/.local/bin/mydotfiles-popup github"))\n'
        'hl.bind(mainMod .. " + SHIFT + B", hl.dsp.exec_cmd(noctCall .. "panel-toggle wallpaper"))')
 text = text.replace(old, new)
 with open(path, "w", encoding="utf-8") as f:
     f.write(text)
-print("Patched binds.lua: SUPER+SHIFT+W -> Notes, wallpaper -> SUPER+SHIFT+B")
+print("Patched binds.lua: SUPER+SHIFT+W -> Notes, SUPER+SHIFT+G -> GitHub, wallpaper -> SUPER+SHIFT+B")
 PY
 }
 

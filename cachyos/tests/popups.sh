@@ -50,6 +50,10 @@ cat >"$tmp/bin/zen-browser" <<'SH'
 [[ $# == 0 ]] || exit 1
 printf 'launch zen-browser\n' >>"$POPUP_TEST_DIR/actions"
 SH
+cat >"$tmp/bin/chromium" <<'SH'
+#!/usr/bin/env bash
+printf 'launch chromium %s\n' "$*" >>"$POPUP_TEST_DIR/actions"
+SH
 cat >"$tmp/bin/uwsm" <<'SH'
 #!/usr/bin/env bash
 [[ "$1 $2" == 'app --' ]] || exit 1
@@ -126,21 +130,40 @@ run_helper chatgpt
 expect_action 'launch chatgpt'
 [[ $(wc -l <"$tmp/actions") == 1 ]]
 
-# Showing any popup hides the other two before revealing the selected window.
-printf '[%s,%s,%s,%s]\n' "$notes" "$chatgpt" "$browser" "$other" \
+# GitHub opens as its own app window, not in the default browser's hidden popup.
+run_helper github
+expect_action "launch chromium --user-data-dir=$HOME/.local/share/mydotfiles/github-chromium --app=https://github.com/ --class=GithubApp --name=GithubApp"
+[[ $(wc -l <"$tmp/actions") == 1 ]]
+
+# The GitHub app window toggles to its own special workspace.
+github='{"address":"0xdef","class":"chrome-github.com__-Default","workspace":{"id":3,"name":"3"},"floating":true,"focusHistoryID":3}'
+printf '[%s]\n' "$github" >"$tmp/clients.json"
+printf '%s\n' "$github" >"$tmp/active.json"
+run_helper github
+expect_action "dispatch hl.dsp.window.move({workspace='special:github',follow=false,window='address:0xdef'})"
+[[ $(wc -l <"$tmp/actions") == 1 ]]
+
+# Keyboard close hides GitHub instead of destroying its live app window.
+run_helper --close
+expect_action "dispatch hl.dsp.window.move({workspace='special:github',follow=false,window='address:0xdef'})"
+[[ $(wc -l <"$tmp/actions") == 1 ]]
+
+# Showing any popup hides the others before revealing the selected window.
+printf '[%s,%s,%s,%s,%s]\n' "$notes" "$chatgpt" "$browser" "$github" "$other" \
   | jq 'map(.workspace = {id:3,name:"3"})' >"$tmp/clients.json"
-for target in notes chatgpt browser; do
+for target in notes chatgpt browser github; do
   case "$target" in
     notes) address=0x789; printf '%s\n' "$browser" >"$tmp/active.json" ;;
     chatgpt) address=0x123; printf '%s\n' "$notes" >"$tmp/active.json" ;;
     browser) address=0xabc; printf '%s\n' "$chatgpt" >"$tmp/active.json" ;;
+    github) address=0xdef; printf '%s\n' "$browser" >"$tmp/active.json" ;;
   esac
   run_helper "$target"
   show="dispatch hl.dsp.window.move({workspace=2,follow=false,window='address:$address'})"
   expect_action "$show"
   expect_action "dispatch hl.dsp.focus({window='address:$address'})"
   show_line=$(grep -nFx "$show" "$tmp/actions" | cut -d: -f1)
-  for popup in 'notes 0x789' 'chatgpt 0x123' 'browser 0xabc'; do
+  for popup in 'notes 0x789' 'chatgpt 0x123' 'browser 0xabc' 'github 0xdef'; do
     read -r name addr <<<"$popup"
     [[ "$name" != "$target" ]] || continue
     hide="dispatch hl.dsp.window.move({workspace='special:$name',follow=false,window='address:$addr'})"

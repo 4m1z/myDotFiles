@@ -45,8 +45,8 @@ The default bar includes the community Pomodoro Timer widget.
 
 | Binding | Action |
 |---|---|
-| `SUPER+1` … `SUPER+0` | workspace 1 … 10 |
-| `SUPER+SHIFT+1` … `SUPER+SHIFT+0` | move the focused window to that workspace |
+| `SUPER+1` … `SUPER+3` | workspace 1 … 3 |
+| `SUPER+SHIFT+1` … `SUPER+SHIFT+3` | move the focused window to that workspace |
 | `SUPER+CTRL+SHIFT+1` … `+3` | move the focused window to that monitor |
 | `SUPER+Return` | foot (light terminal) |
 | `SUPER+W` | show/hide the floating Zen Browser popup (keeps its live tabs) |
@@ -64,8 +64,8 @@ The default bar includes the community Pomodoro Timer widget.
 | `SUPER+CTRL+ALT+-` / `SUPER+CTRL+ALT+=` | cursor zoom (trackpad pinch default) |
 | `Alt+Shift` | cycle `us,ir,de` layouts (Scroll Lock LED shows the active one) |
 
-Workspaces 1-10 always exist (persistent), so `SUPER+1` … `SUPER+0` and
-`SUPER+SHIFT+1` … `SUPER+SHIFT+0` work on an empty workspace.
+Workspaces 1-3 always exist (persistent), so their focus and move shortcuts
+work even when a workspace is empty.
 
 Notes, ChatGPT, and Zen Browser share one popup slot: showing one hides the
 others first. Press its shortcut again to hide it. `SUPER+Q` and `Alt+F4`

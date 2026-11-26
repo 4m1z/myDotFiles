@@ -2,11 +2,11 @@
 local home = os.getenv("HOME") or ""
 local helperDir = home .. "/.local/bin"
 
--- Absolute workspace shortcuts: 1..9, then 0 for workspace 10.
+-- Absolute workspace shortcuts: 1..3.
 -- Replace the stock SUPER+1/2/3 monitor-focus bindings. Unbind both
 -- keysym and keycode variants to support older and newer CachyOS defaults.
 -- Physical number-row keys keep working across us/ir/de layouts.
-for workspace = 1, 10 do
+for workspace = 1, 3 do
 	local digit = workspace % 10
 	local code = digit == 0 and 19 or (9 + digit)
 	local key = "SUPER + code:" .. code
@@ -40,12 +40,12 @@ hl.bind("SUPER + SHIFT + A", hl.dsp.exec_cmd(helperDir .. "/mydotfiles-popup cha
 
 -- Chromium's native Wayland app ID differs from its requested WM class.
 hl.window_rule({
-	match = { class = "^(NotesApp|chrome-amirahmadzadeh\\.com__p_notes-.*|Chatgpt|zen)$" },
+	match = { class = "^(NotesApp|chrome-amirahmadzadeh\\.com__p_notes-.*|chrome-github\\.com__.*|Chatgpt|zen)$" },
 	float = true,
 	center = true,
 	size = { "monitor_w*0.85", "monitor_h*0.95" },
 })
--- Park the three popups on unseen workspaces; close every other app normally.
+-- Park the popups on unseen workspaces; close every other app normally.
 hl.unbind("SUPER + Q")
 hl.unbind("ALT + F4")
 hl.bind("SUPER + Q", hl.dsp.exec_cmd(helperDir .. "/mydotfiles-popup --close"))
@@ -73,11 +73,11 @@ hl.bind("SUPER + K", hl.dsp.exec_cmd("uwsm app -- foot -- k9s"))
 -- leaf-tui is a TUI, so it runs inside foot like the other terminal apps.
 hl.bind("SUPER + SHIFT + R", hl.dsp.exec_cmd("uwsm app -- foot -- " .. home .. "/.cargo/bin/leaf-tui"))
 
--- Move the focused window to a workspace: SUPER + SHIFT + 1..0.
+-- Move the focused window to a workspace: SUPER + SHIFT + 1..3.
 -- The official config binds SUPER + SHIFT + 1..3 to move the window to a
 -- MONITOR instead, so unbind that first.
 local monitors = { MONITOR1, MONITOR2, MONITOR3 }
-for workspace = 1, 10 do
+for workspace = 1, 3 do
 	local digit = workspace % 10
 	local code = digit == 0 and 19 or (9 + digit)
 	hl.unbind("SUPER + SHIFT + code:" .. code)
