@@ -13,3 +13,6 @@ require("config.monitors")
 require("config.windowrules")
 require("config.workspaces")
 require("config.personal") -- myDotFiles
+
+-- Managed by the Noctalia cursor plugin - edits here are overwritten.
+dofile("/home/amir/.config/hypr/cursor.lua")
